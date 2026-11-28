@@ -1,0 +1,256 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FRAYMUS • Trust-Gated Ternary Engine (v1.1 Fixed)</title><style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#090d16;color:#eaf1fc}*{box-sizing:border-box}body{margin:0;padding:22px}main{max-width:1240px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}h1{font-size:clamp(23px,3vw,36px);margin:5px 0}h2{font-size:16px;margin:0 0 12px}p{line-height:1.48;color:#b9c7da}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.19em;color:#79ccde}.tag{border:1px solid #37516b;border-radius:40px;padding:7px 11px;font-size:12px;color:#9fc8dc}.layout{display:grid;grid-template-columns:1fr 330px;gap:16px;margin:18px 0}.panel{background:#111b2b;border:1px solid #273a50;border-radius:14px;padding:16px}.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stage canvas{width:100%;height:auto;image-rendering:pixelated;background:#06101a;border:1px solid #365167;border-radius:7px}.stage p{margin:6px 0;font-size:12px}.legend{display:flex;gap:16px;font-size:12px;color:#b9c7da;margin:12px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}.controls{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}button,.file{border:1px solid #51657b;border-radius:8px;padding:9px 12px;color:#f5fbff;background:#1a3046;cursor:pointer;font-weight:600;font-size:13px}button.primary{background:#1a7883;border-color:#46a6ad}button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}label{display:block;font-size:12px;color:#c0cfe0;margin:10px 0 4px}input[type=range]{width:100%}input[type=number]{width:92px;background:#0a1422;border:1px solid #40546c;border-radius:5px;color:white;padding:6px}input[type=file]{max-width:100%;font-size:12px}select{width:100%;background:#0a1422;color:white;padding:7px;border:1px solid #40546c;border-radius:5px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}.stat{background:#0e1827;border:1px solid #263b52;padding:13px;border-radius:10px}.stat b{display:block;font-size:22px;color:#d6f5ff}.stat span{font-size:11px;color:#afc1d5}.good{color:#78e6b6!important}.bad{color:#ffb5a4!important}pre{font-size:11px;line-height:1.45;color:#d0ddec;white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1321;padding:12px;border-radius:8px;max-height:230px;overflow:auto}.foot{font-size:12px;margin-top:16px;color:#a5b9cf}.description{display:grid;grid-template-columns:1fr 1fr;gap:14px}code{color:#8ce9d5}#historyChart{width:100%;height:130px;border:1px solid #263c51;border-radius:6px;background:#080f1c}@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.description{grid-template-columns:1fr}}@media(max-width:540px){body{padding:12px}.panel{padding:12px}.stages{gap:4px}.legend{gap:8px;flex-wrap:wrap}}
+</style></head><body><main><header><div><div class="eyebrow">EyeOverThink / FRAYMUS • experimental computation (v1.1)</div><h1>Trust-Gated Ternary Engine</h1><p style="margin:4px 0">A reproducible, three-layer temporal grid — flat base-3 LUT + exact upstream propagation, verified cell-by-cell every tick.</p></div><span class="tag">Single file · Offline · Zero dependencies</span></header>
+<div class="layout"><section class="panel"><h2>Three coupled state layers</h2><div class="stages"><div class="stage"><b>01 · Cue</b><p>Incoming / local state</p><canvas id="c0" width="384" height="384"></canvas></div><div class="stage"><b>02 · Decision</b><p>Neighbor consensus</p><canvas id="c1" width="384" height="384"></canvas></div><div class="stage"><b>03 · Memory</b><p>Time-indexed response</p><canvas id="c2" width="384" height="384"></canvas></div></div><div class="legend"><span><i class="dot" style="background:#ff886c"></i>−1 inhibit</span><span><i class="dot" style="background:#233449"></i>0 neutral</span><span><i class="dot" style="background:#5ce7bb"></i>+1 activate</span></div><div class="controls"><button class="primary" id="step">Advance one tick</button><button id="run">Run 100 ticks</button><button id="stop" disabled>Stop</button><button id="reset">Reset (seed 19)</button></div><div class="stats"><div class="stat"><b id="tick">0</b><span>Ticks</span></div><div class="stat"><b id="skip">0%</b><span>Exact dependency reuse</span></div><div class="stat"><b id="match" class="good">PASS</b><span>Full vs selective</span></div><div class="stat"><b id="ratio">—</b><span>Full / selective time</span></div><div class="stat"><b id="fullops">0</b><span>Full evaluations</span></div><div class="stat"><b id="smartops">0</b><span>Selective evaluations</span></div><div class="stat"><b id="patterns">0</b><span>Observed LUT patterns</span></div><div class="stat"><b id="trusted">0</b><span>Trusted exact patterns</span></div></div><h2>Run log</h2><pre id="log">Ready. Click "Advance one tick" or "Run 100 ticks". Click any grid to flip a cell; the same edit is applied to both engines.</pre></section>
+<aside class="panel"><h2>Parameters</h2><label>Grid edge length: <b id="sizeval">48</b> (each of 3 layers)</label><input type="range" id="size" min="16" max="96" step="16" value="48"><label>External mutations per tick: <b id="editsval">2</b></label><input type="range" id="edits" min="0" max="24" value="2"><label>Minimum occurrences for "trusted" LUT pattern: <b id="trustval">4</b></label><input type="range" id="trust" min="1" max="30" value="4"><label>Observation mode</label><select id="mode"><option value="ternary">Synthetic ternary grid</option><option value="history">Imported Proof2 history · 31-bit transitions</option></select><p style="font-size:12px">Import <code>Proof2-History.json</code> to drive external mutations from recorded transitions (0 unchanged, +1 for 0→1, −1 for 1→0). Replays cyclically after the final sample.</p><input id="history" type="file" accept=".json,application/json"><canvas id="historyChart" width="550" height="130"></canvas><p id="historyInfo" style="font-size:12px">No history imported. Synthetic mode works independently.</p><hr style="border-color:#2c4057;margin:18px 0"><h2>Safety of reuse (v1.1 Fixes)</h2><p style="font-size:12px"><strong>1. Exact upstream tracking:</strong> compares layer <code>l</code> output against <code>lastTickOut[l]</code> (prior tick's post-step output) so fixed-point external mutations still propagate to layer <code>l+1</code>.</p><p style="font-size:12px"><strong>2. Zero-alloc base-3 LUT:</strong> packs 9–10 ternary neighbors into a flat integer index (<code>3^9=19,683</code> / <code>3^10=59,049</code>) using typed arrays instead of string-keyed JS Maps.</p><button id="export">Export benchmark JSON</button></aside></div>
+<div class="description"><section class="panel"><h2>Algorithm / formal meaning</h2><p>At each tick the engine computes a 3-layer ternary field <code>T(t,layer,row,col) ∈ {−1,0,+1}</code>. Layer 0 depends on its prior 3×3 neighborhood; layers 1–2 also depend on the current output of the previous layer. All boundaries wrap.</p><p>For a cell, compute <code>score = 2×center + sum(8 neighbors) + 3×upstream</code> (upstream absent on layer 0). Output is +1 when score ≥ 3, −1 when score ≤ −3, otherwise 0. This is an illustrative deterministic decision rule, not a biological or consciousness model.</p><p>The selective engine tracks dirty cells in <code>Uint8Array</code> bitsets, probes a flat base-3 <code>Int8Array</code> LUT, and evaluates the remainder. The independent full engine evaluates every cell. Outputs are compared <strong>cell by cell every tick</strong>.</p></section><section class="panel"><h2>Honest measurement rules</h2><p><strong>Arithmetic skip rate ≠ wall-clock speedup.</strong> On sparse workloads, selective dependency tracking plus a flat typed-array LUT beats full recomputation cleanly. On dense or adversarial mutation rates, tracking overhead can reduce or invert wall-clock gains — both metrics are always reported separately.</p><p><strong>Trust threshold:</strong> an evidence counter for exact deterministic input signatures, <strong>not</strong> a proof of generalization. Changing the local rule invalidates the LUT.</p></section></div><p class="foot">FRAYMUS research prototype v1.1 · Designed for local reproducible testing · Time measurements are browser-specific and may vary. No patentability, quantum advantage, or compression claim is established by this demonstration.</p></main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),P=3,LUT0=19683,LUT12=59049;
+let n=48,N=2304,baseline=[],optimized=[],baseBuf=[],optBuf=[],lastTickOut=[];
+let dirtyMask=[],dirtyList=[],dirtyCount=new Int32Array(P),candMask,candList;
+let upMask=[],upList=[],upCount=new Int32Array(P);
+let lutVal0=new Int8Array(LUT0),lutCnt0=new Uint16Array(LUT0);
+let lutVal12=new Int8Array(LUT12),lutCnt12=new Uint16Array(LUT12);
+let observedPatterns=0,trustedPatterns=0;
+let offCanvases=[],offCtxs=[],offImgs=[];
+let edits=2,threshold=4,seed=19,tick=0,runFlag=false,history=null;
+let fullTime=0,optTime=0,fullOps=0,optOps=0,lutHits=0,depSkips=0,logs=[],lastOK=true;
+
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function idx(y,x){return ((y+n)%n)*n+((x+n)%n)}
+
+function calc(oldL,currL,l,y,x){
+  const ym=y===0?n-1:y-1,yp=y===n-1?0:y+1,xm=x===0?n-1:x-1,xp=x===n-1?0:x+1;
+  const g=oldL[l],r0=ym*n,r1=y*n,r2=yp*n;
+  let s=g[r0+xm]+g[r0+x]+g[r0+xp]+g[r1+xm]+2*g[r1+x]+g[r1+xp]+g[r2+xm]+g[r2+x]+g[r2+xp];
+  if(l>0)s+=3*currL[l-1][r1+x];
+  return s>=3?1:s<=-3?-1:0;
+}
+
+function packKey(oldL,currL,l,y,x){
+  const ym=y===0?n-1:y-1,yp=y===n-1?0:y+1,xm=x===0?n-1:x-1,xp=x===n-1?0:x+1;
+  const g=oldL[l],r0=ym*n,r1=y*n,r2=yp*n;
+  let k=g[r0+xm]+1;
+  k=k*3+(g[r0+x]+1);k=k*3+(g[r0+xp]+1);
+  k=k*3+(g[r1+xm]+1);k=k*3+(g[r1+x]+1);k=k*3+(g[r1+xp]+1);
+  k=k*3+(g[r2+xm]+1);k=k*3+(g[r2+x]+1);k=k*3+(g[r2+xp]+1);
+  if(l>0)k=k*3+(currL[l-1][r1+x]+1);
+  return k;
+}
+
+function markDirty(l,i){if(!dirtyMask[l][i]){dirtyMask[l][i]=1;dirtyList[l][dirtyCount[l]++]=i}}
+
+function draw(){
+  for(let l=0;l<P;l++){
+    const im=offImgs[l],data=im.data,src=optimized[l];
+    for(let i=0;i<N;i++){
+      const v=src[i],k=i<<2;
+      if(v===1){data[k]=92;data[k+1]=231;data[k+2]=187}
+      else if(v===-1){data[k]=255;data[k+1]=136;data[k+2]=108}
+      else{data[k]=35;data[k+1]=52;data[k+2]=73}
+      data[k+3]=255;
+    }
+    offCtxs[l].putImageData(im,0,0);
+    const c=$('c'+l),ctx=c.getContext('2d');
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(offCanvases[l],0,0,c.width,c.height);
+  }
+}
+
+function say(s){logs.push(s);if(logs.length>15)logs.shift();$('log').textContent=logs.join('\n')}
+
+function recountTrusted(){
+  let t=0;
+  for(let i=0;i<LUT0;i++)if(lutCnt0[i]>=threshold)t++;
+  for(let i=0;i<LUT12;i++)if(lutCnt12[i]>=threshold)t++;
+  trustedPatterns=t;
+}
+
+function reset(){
+  n=+$('size').value;N=n*n;seed=19;
+  baseline=Array.from({length:P},()=>new Int8Array(N));
+  optimized=Array.from({length:P},()=>new Int8Array(N));
+  baseBuf=Array.from({length:P},()=>new Int8Array(N));
+  optBuf=Array.from({length:P},()=>new Int8Array(N));
+  lastTickOut=Array.from({length:P},()=>new Int8Array(N));
+  dirtyMask=Array.from({length:P},()=>new Uint8Array(N));
+  dirtyList=Array.from({length:P},()=>new Int32Array(N));
+  dirtyCount=new Int32Array(P);
+  candMask=new Uint8Array(N);candList=new Int32Array(N);
+  upMask=Array.from({length:P},()=>new Uint8Array(N));
+  upList=Array.from({length:P},()=>new Int32Array(N));
+  upCount=new Int32Array(P);
+  lutVal0.fill(127);lutCnt0.fill(0);lutVal12.fill(127);lutCnt12.fill(0);
+  observedPatterns=0;trustedPatterns=0;
+  offCanvases=Array.from({length:P},()=>{const oc=document.createElement('canvas');oc.width=oc.height=n;return oc});
+  offCtxs=offCanvases.map(oc=>oc.getContext('2d'));
+  offImgs=offCtxs.map(ctx=>ctx.createImageData(n,n));
+  for(let l=0;l<P;l++)for(let i=0;i<N;i++){
+    const v=Math.floor(rand()*3)-1;
+    baseline[l][i]=optimized[l][i]=lastTickOut[l][i]=v;
+    markDirty(l,i);
+  }
+  tick=0;fullTime=optTime=fullOps=optOps=lutHits=depSkips=0;logs=[];lastOK=true;
+  say('Reset: 3 × '+n+' × '+n+' cells; seed 19 (flat base-3 LUT + exact upstream tracking).');
+  update();draw();
+}
+
+function alter(l,i){
+  const v=optimized[l][i],newv=v===1?-1:v+1;
+  optimized[l][i]=baseline[l][i]=newv;
+  markDirty(l,i);
+}
+
+function applyMutations(){
+  if($('mode').value==='history'&&history){
+    const a=history[(tick+1)%history.length].gen,b=history[tick%history.length].gen;
+    for(let j=0;j<Math.min(a.length,b.length);j++)if(a[j]!==b[j]){
+      const i=(j*131+17)%N,v=a[j]?1:-1;
+      optimized[0][i]=baseline[0][i]=v;markDirty(0,i);
+    }
+  }else for(let k=0;k<edits;k++)alter(Math.floor(rand()*P),Math.floor(rand()*N));
+}
+
+function step(redraw=true){
+  applyMutations();
+  let t0=performance.now();
+  for(let l=0;l<P;l++){
+    const dst=baseBuf[l];
+    for(let y=0;y<n;y++){const row=y*n;for(let x=0;x<n;x++){dst[row+x]=calc(baseline,baseBuf,l,y,x);fullOps++}}
+  }
+  fullTime+=performance.now()-t0;
+
+  t0=performance.now();
+  for(let l=0;l<P;l++){
+    const oldG=optimized[l],newG=optBuf[l],prevOut=lastTickOut[l];
+    newG.set(oldG);
+    let candLen=0;
+    const dCount=dirtyCount[l],dList=dirtyList[l],dMask=dirtyMask[l];
+    for(let d=0;d<dCount;d++){
+      const p=dList[d];dMask[p]=0;
+      const y=(p/n)|0,x=p-y*n;
+      const ym=y===0?n-1:y-1,yp=y===n-1?0:y+1,xm=x===0?n-1:x-1,xp=x===n-1?0:x+1;
+      const r0=ym*n,r1=y*n,r2=yp*n;
+      const q0=r0+xm,q1=r0+x,q2=r0+xp,q3=r1+xm,q4=r1+x,q5=r1+xp,q6=r2+xm,q7=r2+x,q8=r2+xp;
+      if(!candMask[q0]){candMask[q0]=1;candList[candLen++]=q0}
+      if(!candMask[q1]){candMask[q1]=1;candList[candLen++]=q1}
+      if(!candMask[q2]){candMask[q2]=1;candList[candLen++]=q2}
+      if(!candMask[q3]){candMask[q3]=1;candList[candLen++]=q3}
+      if(!candMask[q4]){candMask[q4]=1;candList[candLen++]=q4}
+      if(!candMask[q5]){candMask[q5]=1;candList[candLen++]=q5}
+      if(!candMask[q6]){candMask[q6]=1;candList[candLen++]=q6}
+      if(!candMask[q7]){candMask[q7]=1;candList[candLen++]=q7}
+      if(!candMask[q8]){candMask[q8]=1;candList[candLen++]=q8}
+    }
+    dirtyCount[l]=0;
+    if(l>0){
+      const uCount=upCount[l-1],uList=upList[l-1],uMask=upMask[l-1];
+      for(let u=0;u<uCount;u++){
+        const q=uList[u];uMask[q]=0;
+        if(!candMask[q]){candMask[q]=1;candList[candLen++]=q}
+      }
+      upCount[l-1]=0;
+    }
+    const lutVal=l===0?lutVal0:lutVal12,lutCnt=l===0?lutCnt0:lutCnt12;
+    let nextUp=0;const curUpM=upMask[l],curUpL=upList[l];
+    for(let c=0;c<candLen;c++){
+      const i=candList[c];candMask[i]=0;
+      const y=(i/n)|0,x=i-y*n;
+      const key=packKey(optimized,optBuf,l,y,x);
+      let v;
+      if(lutCnt[key]>=threshold){v=lutVal[key];lutHits++}
+      else{
+        v=calc(optimized,optBuf,l,y,x);optOps++;
+        const ex=lutVal[key];
+        if(ex===127){lutVal[key]=v;lutCnt[key]=1;observedPatterns++;if(threshold===1)trustedPatterns++}
+        else{if(ex!==v)throw Error('NON-DETERMINISTIC LUT collision');if(lutCnt[key]<65535){lutCnt[key]++;if(lutCnt[key]===threshold)trustedPatterns++}}
+      }
+      newG[i]=v;
+      if(v!==oldG[i])markDirty(l,i);
+      if(l<P-1&&v!==prevOut[i]&&!curUpM[i]){curUpM[i]=1;curUpL[nextUp++]=i}
+    }
+    if(l<P-1)upCount[l]=nextUp;
+    depSkips+=N-candLen;
+  }
+  optTime+=performance.now()-t0;
+
+  let tmp=baseline;baseline=baseBuf;baseBuf=tmp;
+  tmp=optimized;optimized=optBuf;optBuf=tmp;
+  for(let l=0;l<P;l++)lastTickOut[l].set(optimized[l]);
+  tick++;
+
+  lastOK=true;
+  outer:for(let l=0;l<P;l++){const a=baseline[l],b=optimized[l];for(let i=0;i<N;i++)if(a[i]!==b[i]){lastOK=false;break outer}}
+  if(!lastOK){say('FAIL at tick '+tick+' — engines diverged.');runFlag=false}
+  if(redraw){update();draw()}
+  return lastOK;
+}
+
+function update(){
+  const total=fullOps;
+  $('tick').textContent=tick;
+  $('skip').textContent=total?(100*(total-optOps)/total).toFixed(1)+'%':'0%';
+  $('match').textContent=lastOK?'PASS':'FAIL';
+  $('match').className=lastOK?'good':'bad';
+  $('ratio').textContent=optTime?(fullTime/optTime).toFixed(2)+'×':'—';
+  $('fullops').textContent=fullOps.toLocaleString();
+  $('smartops').textContent=optOps.toLocaleString();
+  $('patterns').textContent=observedPatterns.toLocaleString();
+  $('trusted').textContent=trustedPatterns.toLocaleString();
+  $('sizeval').textContent=$('size').value;
+  $('editsval').textContent=edits;
+  $('trustval').textContent=threshold;
+  $('stop').disabled=!runFlag;$('run').disabled=runFlag;
+}
+
+function logSummary(){say('Tick '+tick+': exact='+lastOK+', evaluated='+optOps.toLocaleString()+'/'+fullOps.toLocaleString()+', time ratio='+$('ratio').textContent+', LUT patterns='+observedPatterns)}
+$('step').onclick=()=>{if(!runFlag){step();logSummary()}};
+$('reset').onclick=()=>{runFlag=false;reset()};
+$('size').oninput=()=>{runFlag=false;reset()};
+$('edits').oninput=()=>{edits=+$('edits').value;update()};
+$('trust').oninput=()=>{threshold=+$('trust').value;recountTrusted();update()};
+$('mode').onchange=()=>{if($('mode').value==='history'&&!history)say('Import a valid history JSON to activate history mode. Until then, synthetic mutations are used.')};
+$('stop').onclick=()=>{runFlag=false;update();say('Stopped after tick '+tick)};
+$('run').onclick=()=>{
+  if(runFlag)return;runFlag=true;update();let left=100;
+  function chunk(){
+    if(!runFlag)return;
+    const batch=Math.min(5,left);
+    for(let j=0;j<batch;j++)if(!step(false)){left=0;break}
+    left-=batch;update();draw();
+    if(left>0&&runFlag)setTimeout(chunk,0);else{runFlag=false;update();logSummary()}
+  }
+  setTimeout(chunk,0);
+};
+for(let l=0;l<P;l++)$('c'+l).addEventListener('click',e=>{
+  if(runFlag)return;
+  const r=e.currentTarget.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*n),y=Math.floor((e.clientY-r.top)/r.height*n);
+  alter(l,idx(y,x));draw();say('Manual mutation: layer '+l+' cell '+y+','+x+' (both engines)');
+});
+function graph(){
+  const c=$('historyChart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  if(!history)return;
+  const a=history.map(v=>Number(v.coherence)||0),mn=Math.min(...a),mx=Math.max(...a);
+  ctx.beginPath();
+  a.forEach((v,i)=>{const x=i/(a.length-1)*c.width,y=c.height-8-(v-mn)/Math.max(1e-9,mx-mn)*(c.height-18);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});
+  ctx.strokeStyle='#5ce7bb';ctx.lineWidth=2;ctx.stroke();
+}
+$('history').onchange=async e=>{
+  try{
+    const raw=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(raw)||raw.length<2||raw.some(v=>!Array.isArray(v.gen)||v.gen.length!==31||v.gen.some(b=>b!==0&&b!==1)))
+      throw Error('Expected an array of records with 31 binary gen values each');
+    history=raw;$('historyInfo').textContent='Imported '+history.length+' records; 31 binary states each. Plots supplied coherence metric (not an independently validated intelligence measurement).';
+    $('mode').value='history';graph();reset();say('Imported history mutation source: '+history.length+' records.');
+  }catch(err){say('History import failed: '+err.message)}
+};
+$('export').onclick=()=>{
+  const out={title:'FRAYMUS Ternary Exact Reuse Benchmark (v1.1)',tick,gridEdge:n,layers:P,editsPerTick:edits,trustThreshold:threshold,mode:$('mode').value,historyRecords:history?.length||0,exactMatch:lastOK,fullEvaluations:fullOps,selectiveEvaluations:optOps,lutHits,depSkips,dependencyReuseRate:fullOps?(fullOps-optOps)/fullOps:0,fullTimeMs:fullTime,selectiveTimeMs:optTime,ratio:optTime?fullTime/optTime:null,observedPatterns,trustedPatterns,disclaimer:'Browser wall-clock and local synthetic rule; does not prove universal speedup.'};
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='fraymus-ternary-benchmark-v1.1.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+reset();
+})();
+</script></body></html>

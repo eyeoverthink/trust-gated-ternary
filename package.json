@@ -1,0 +1,19 @@
+{
+  "name": "trust-gated-ternary",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-dependency Trust-Gated Ternary Engine: exact dependency-gated selective cellular evaluation with flat base-3 typed-array LUT, cell-by-cell verification, and honest multi-seed benchmarks",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eyeoverthink/trust-gated-ternary.git"
+  },
+  "homepage": "https://eyeoverthink.github.io/trust-gated-ternary/",
+  "scripts": {
+    "test": "node verify-and-bench.mjs",
+    "bench": "node verify-and-bench.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
